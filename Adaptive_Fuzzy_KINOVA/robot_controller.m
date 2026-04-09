@@ -65,6 +65,7 @@ function [tau_safe, ctrl, logs] = robot_controller(t, y, params)
     w_u_norm = ctrl_pointer.w_u_norm;
     w_l_norm = ctrl_pointer.w_l_norm;
     x_aug = ctrl_pointer.x_aug;
+    q_ddot_cmd = ctrl_pointer.q_ddot_cmd;
     ddot_q_cmd = ctrl_pointer.ddot_q_cmd;
     d_hat_obs = ctrl_pointer.d_hat_obs;
     logs.measured_F = measured_F;
@@ -101,7 +102,7 @@ function [tau_safe, ctrl, logs] = robot_controller(t, y, params)
     dob_CBF_dot = -alpha_CBF_dob*(ddot_q_cmd + a_h + d_hat_obs);
 
     %% Derivatives of controller states
-    ctrl.ddot_q_cmd = ddot_q_cmd;
+    ctrl.q_ddot_cmd = q_ddot_cmd;
     ctrl.dydt_adaptive = [theta_f_dot; 
                           w_hat_dot;
                           dob_z_dot; 

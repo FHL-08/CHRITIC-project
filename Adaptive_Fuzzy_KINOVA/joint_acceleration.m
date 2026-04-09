@@ -128,6 +128,7 @@ function [tau_live, ctrl, logs] = joint_acceleration(y, params, ctrl)
     lam_x_warm = full(QP_sol.lam_x);
 
     ddot_q_cmd = opt_z(1:num_states);
+    ctrl.q_ddot_cmd = ddot_q_cmd - params.K_v * e_dyn_dot - params.K_p * e_dyn;
     ctrl.ddot_q_cmd = ddot_q_cmd;
     tau_safe = M_hat*ddot_q_cmd - tau_base;
     

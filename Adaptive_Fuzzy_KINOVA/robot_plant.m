@@ -9,7 +9,7 @@ function [dydt] = robot_plant(~, y, params, ctrl)
 
     % Command-Driven Reference Model
     q_dot_cmd = y(36:42);
-    q_ddot_cmd = ctrl.ddot_q_cmd;
+    q_ddot_cmd = ctrl.q_ddot_cmd;
     
     % Assemble dydt
     dydt = [q_dot;

@@ -69,13 +69,13 @@ num_rules = num_mfs_per_input^num_inputs;
 params.num_rules = num_rules;
 
 % Adaptation gains
-gains_per_joint = [1.25;  % J1
-                   1.25;  % J2
-                   1.25;  % J3
-                   1.25;  % J4
-                   2.50;  % J5
-                   2.50;  % J6
-                   2.50]; % J7
+gains_per_joint = [2.25;  % J1
+                   2.25;  % J2
+                   2.25;  % J3
+                   2.25;  % J4
+                   4.50;  % J5
+                   4.50;  % J6
+                   4.50]; % J7
 params.gamma_f = gains_per_joint; % For fuzzy parameters
 params.gamma_w = 0.80;            % For disturbance bound estimator w_hat
 
@@ -122,15 +122,15 @@ params.c_s_dq = c_s_dq;
 a_sl_dq = 2.0; a_su_dq = 2.4;
 
 % Input 4: ddot_q_s
-c_z_ddq = -50;
-a_zl_ddq = 20.5; a_zu_ddq = 21.75;
+c_z_ddq = -20;
+a_zl_ddq = 8.5; a_zu_ddq = 9.75;
 
 c_g_ddq = 0;
-s_gl_ddq = 22.5; s_gu_ddq = 23.75;
+s_gl_ddq = 8.5; s_gu_ddq = 9.75;
 
-c_s_ddq = 50;
+c_s_ddq = 20;
 params.c_s_ddq = c_s_ddq;
-a_sl_ddq = 20.5; a_su_ddq = 21.75;
+a_sl_ddq = 8.5; a_su_ddq = 9.75;
 
 
 % --- Assemble Parameter Matrices ---
@@ -267,8 +267,8 @@ params.power = 6; % power of ellipse
 pos_idx = [2,4,6];
 params.pos_idx = pos_idx;
 
-% q_max = deg2rad([126; 147; 117]); % (Real Constraints)
-q_max = deg2rad([126; 80; 117]); % (Experimental Constraints)
+q_max = deg2rad([126; 147; 117]); % (Real Constraints)
+% q_max = deg2rad([126; 80; 117]); % (Experimental Constraints)
 params.q_max = q_max;
 
 % Velocity limits
@@ -552,7 +552,7 @@ for i = 1:n_points
     w_q_traj(i) = sqrt(det(J*(J')));
 end
 RMSE = sqrt(mean(impedance_track_error.^2));
-WTE = max(impedance_track_error(2000:end));
+WTE = max(impedance_track_error(5000:end));
 disp(['Root Mean Square Error: ', num2str(RMSE)]);
 disp(['Worst Case Error during interaction: ', num2str(WTE)]);
 
@@ -625,7 +625,7 @@ colours = ['r', 'b', 'g', 'k', 'c', 'm', 'y'];
 figure(11);
 hold on;
 for i = 1:7
-    plot(t, d_hat_o(i, :), colours(i), 'LineWidth', 1.5);
+    plot(t, d_hat(i, :), colours(i), 'LineWidth', 1.5);
 end
 hold off;
 title('Disturbance Observer $\hat{d}$', 'fontsize', 15, 'Interpreter', 'latex');
