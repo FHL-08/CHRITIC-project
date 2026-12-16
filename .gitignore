@@ -1,2 +1,10 @@
-*.casadi
-*.mat
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.pytest_cache/
+node_modules/
+dashboard/dist/
+data/recordings/
+*.log
+.DS_Store

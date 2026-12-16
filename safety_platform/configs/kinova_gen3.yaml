@@ -1,0 +1,128 @@
+robot:
+  name: "kinova_gen3"
+  display_name: "Kinova Gen3 7-DoF"
+  ndof: 7
+  urdf_rel_path: "assets/robots/kinova_gen3/urdf/gen3.urdf"
+  meshes_rel_dir: "assets/robots/kinova_gen3/meshes"
+  ee_link: "end_effector_link"
+  tcp_link: "bracelet_with_vision_link"
+  tcp_offset: [0.0, 0.0, -0.061525]
+  compensates_gravity_internally: false
+  joint_names:
+    - "joint_1"
+    - "joint_2"
+    - "joint_3"
+    - "joint_4"
+    - "joint_5"
+    - "joint_6"
+    - "joint_7"
+  link_names:
+    - "base_link"
+    - "shoulder_link"
+    - "half_arm_1_link"
+    - "half_arm_2_link"
+    - "forearm_link"
+    - "spherical_wrist_1_link"
+    - "spherical_wrist_2_link"
+    - "bracelet_with_vision_link"
+    - "end_effector_link"
+  q_home: [0.0, 0.26, 3.14, -2.27, 0.0, 0.96, 1.57]
+  # Continuous joints: J1, J3, J5, J7
+  continuous_joint_mask: [true, false, true, false, true, false, true]
+  # Position-limited joints: J2, J4, J6
+  pos_limited_mask: [false, true, false, true, false, true, false]
+  q_min: [-1.0e9, -2.199115, -1.0e9, -2.565634, -1.0e9, -2.042035, -1.0e9]
+  q_max: [1.0e9, 2.199115, 1.0e9, 2.565634, 1.0e9, 2.042035, 1.0e9]
+  dq_max: [1.780236, 1.780236, 1.780236, 1.780236, 2.617994, 2.617994, 2.617994]
+  tau_lim: [32.0, 32.0, 32.0, 32.0, 13.0, 13.0, 13.0]
+  tau_peak: [74.0, 74.0, 74.0, 74.0, 34.0, 34.0, 34.0]
+  tau_rate_max: [1.0e6, 1.0e6, 1.0e6, 1.0e6, 1.0e6, 1.0e6, 1.0e6]
+
+control:
+  loop_hz: 1000.0
+  max_dt_s: 0.01
+  default_variant: "full"
+  recapture_current_pose_on_activate: true
+  max_prepare_joint_velocity_rad_s: 0.3
+  max_prepare_state_age_s: 0.5
+  max_activation_joint_drift_rad: 0.174533
+  state_timeout_s: 1.0
+  wrench_timeout_s: 0.1
+  require_fresh_wrench: true
+  use_measured_wrench: true
+  # Known reflected rotor inertia included in nominal M_hat(q) (from datasheet/CAD)
+  nominal_armature: [0.15, 0.15, 0.15, 0.15, 0.10, 0.10, 0.10]
+  # 1 kHz low-pass time constant for interactive set_target commands (0 disables)
+  target_smoothing_tau_s: 0.05
+  impedance:
+    mass: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    stiffness: [1200.0, 1200.0, 1200.0, 25.0, 25.0, 25.0]
+    damping: [69.2820323, 69.2820323, 69.2820323, 10.0, 10.0, 10.0]
+  mapping:
+    dls_alpha: 50.0
+    dls_kmax: 0.025
+    singular_sigma_min: 0.01
+    singular_sigma_max: 0.03
+    nullspace_damping: 50.0
+  reference:
+    lambda: [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
+    kr: [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
+  nn:
+    num_neurons: 64
+    gamma_w: [4.0, 4.0, 4.0, 4.0, 6.0, 6.0, 6.0]
+    sigma_w: 0.02
+    theta_bound: 75.0
+    eps_theta: 2.0
+    c_dq: 3.0
+    c_xi: 20.0
+    seed: 42
+  smc:
+    kappa: 0.2784645427610738
+    epsilon: 0.025
+    gamma_w: 0.80
+    sigma_w: 0.0125
+  observer:
+    alpha_o: 40.0
+    bar_omega_1: 100.0
+    e_o0: 0.0
+    ddq_zoh: 0.20
+  cbf:
+    power_l: 6
+    gamma_v: 10.0
+    gamma_p: 10.0
+  qp:
+    exact_penalty: 1000.0
+    slack_regularization: 1.0e-6
+
+plant_fidelity:
+  enabled: true
+  reflected_armature: [0.15, 0.15, 0.15, 0.15, 0.10, 0.10, 0.10]
+  viscous_damping: [0.18, 0.20, 0.16, 0.14, 0.035, 0.030, 0.020]
+  coulomb_friction: [0.55, 0.60, 0.50, 0.45, 0.10, 0.08, 0.06]
+  stiction_velocity: [0.015, 0.015, 0.015, 0.015, 0.020, 0.020, 0.020]
+  actuator_time_constant_s: 0.002
+  param_mismatch_scale: 0.0
+
+hardware:
+  transport: "ros2"
+  ip_address: "192.168.3.16"
+  port_tcp: 10000
+  port_udp: 10001
+  cartesian_switch_timeout_s: 5.0
+  topics:
+    joint_states: "/kinova_f/pub/joint_states"
+    joint_torque_command: "/kinova_f/sub/joint_torque_command"
+    compute_only_torque_command: "/kinova_f/test/safety_torque_command"
+    measured_wrench: "/force_sensor/pub/raw_data"
+    diagnostics: "/safety_critical_impedance/diagnostics"
+  services:
+    switch_control_mode: "/kinova_f/switch_control_mode"
+  wrench:
+    input_frame: "sensor"
+    # Valid 3x3 orthogonal rotation matrix (9 elements, row-major)
+    sensor_to_tool_axis_map: [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+    sensor_origin_in_tool_m: [0.0, 0.0, 0.0]
+    environment_on_robot_scale: 1.0
+    auto_tare_on_prepare: true
+    tare_samples: 50
+    low_pass_alpha: 1.0

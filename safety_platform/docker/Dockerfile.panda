@@ -1,0 +1,48 @@
+# Franka Emika Panda / FR3 1 kHz FCI real-robot deployment container (PREEMPT_RT)
+# Executes the EXACT same src/scic/control core as Newton simulation.
+# Host MUST run a Linux PREEMPT_RT kernel; container runs with:
+#   network_mode: host, cap_add: [SYS_NICE], ulimits: {rtprio: 99, memlock: -1}.
+
+FROM node:22-slim AS dashboard-builder
+WORKDIR /build/dashboard
+COPY dashboard/package*.json ./
+RUN if [ -f package.json ]; then npm ci --no-audit --no-fund; fi
+COPY dashboard/ ./
+RUN if [ -f package.json ]; then npm run build; fi
+
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    ca-certificates \
+    cmake \
+    curl \
+    git \
+    libeigen3-dev \
+    libgomp1 \
+    libpoco-dev \
+    python3.12 \
+    python3.12-dev \
+    python3.12-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+COPY src ./src
+COPY configs ./configs
+COPY assets ./assets
+COPY --from=dashboard-builder /build/dashboard/dist ./dashboard/dist
+
+RUN uv sync --frozen --no-dev && mkdir -p /app/data/recordings
+# Optional: install Franka FCI bindings matching robot firmware version at build time:
+# ARG LIBFRANKA_PY_PKG=pylibfranka
+# RUN uv pip install --python .venv/bin/python ${LIBFRANKA_PY_PKG}
+
+EXPOSE 8000
+ENTRYPOINT ["uv", "run", "--no-sync", "python", "-m", "scic.runtime.cli"]
+CMD ["deploy", "panda", "--host", "0.0.0.0", "--port", "8000"]

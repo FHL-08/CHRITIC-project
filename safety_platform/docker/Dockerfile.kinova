@@ -1,0 +1,41 @@
+# Kinova Gen3 7-DoF 1 kHz real-robot deployment container (ROS 2 Jazzy bridge)
+# Executes the EXACT same src/scic/control core as Newton simulation.
+# Run with network_mode: host to communicate with hy_devices/kinova_follower.
+
+FROM node:22-slim AS dashboard-builder
+WORKDIR /build/dashboard
+COPY dashboard/package*.json ./
+RUN if [ -f package.json ]; then npm ci --no-audit --no-fund; fi
+COPY dashboard/ ./
+RUN if [ -f package.json ]; then npm run build; fi
+
+FROM ros:jazzy-ros-base-noble
+ENV DEBIAN_FRONTEND=noninteractive \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    libgomp1 \
+    python3.12 \
+    python3.12-venv \
+    ros-jazzy-geometry-msgs \
+    ros-jazzy-sensor-msgs \
+    ros-jazzy-std-msgs \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+COPY src ./src
+COPY configs ./configs
+COPY assets ./assets
+COPY --from=dashboard-builder /build/dashboard/dist ./dashboard/dist
+
+RUN uv sync --frozen --no-dev && mkdir -p /app/data/recordings
+
+EXPOSE 8000
+ENTRYPOINT ["/bin/bash", "-lc", "source /opt/ros/jazzy/setup.bash && exec uv run --no-sync --system-site-packages python -m scic.runtime.cli \"$@\"", "--"]
+CMD ["deploy", "kinova", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,117 @@
+# Unified Docker Compose profiles for Newton simulation, GPU sweeps, Kinova Gen3, and Franka Panda.
+# NOTE: Statically/syntax-verified; host requires Docker Engine + NVIDIA Container Toolkit
+# (install via scripts/setup_docker_host.sh). ./run.sh automatically falls back to native uv if absent.
+
+services:
+  sim:
+    profiles: ["sim"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.sim
+    image: scic-newton-sim:latest
+    ports:
+      - "${SCIC_PORT:-8000}:8000"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - ../data:/app/data
+      - warp-cache:/var/cache/warp
+    command:
+      - "sim"
+      - "--robot"
+      - "${SCIC_ROBOT:-kinova}"
+      - "--variant"
+      - "${SCIC_VARIANT:-full}"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8000"
+
+  sweep:
+    profiles: ["sweep"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.sim
+    image: scic-newton-sim:latest
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - ../data:/app/data
+      - warp-cache:/var/cache/warp
+    command:
+      - "sweep"
+      - "--robot"
+      - "${SCIC_ROBOT:-kinova}"
+      - "--envs"
+      - "${SCIC_ENVS:-128}"
+      - "--device"
+      - "cuda:0"
+
+  kinova:
+    profiles: ["kinova"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.kinova
+    image: scic-kinova-deploy:latest
+    network_mode: "host"
+    ipc: "host"
+    cap_add:
+      - SYS_NICE
+    ulimits:
+      rtprio: 99
+      memlock: -1
+    volumes:
+      - ../data:/app/data
+    command:
+      - "deploy"
+      - "kinova"
+      - "--ip"
+      - "${KINOVA_IP:-192.168.3.16}"
+      - "--variant"
+      - "${SCIC_VARIANT:-full}"
+      - "--port"
+      - "${SCIC_PORT:-8000}"
+
+  panda:
+    profiles: ["panda"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.panda
+    image: scic-panda-deploy:latest
+    network_mode: "host"
+    ipc: "host"
+    cap_add:
+      - SYS_NICE
+    ulimits:
+      rtprio: 99
+      memlock: -1
+    volumes:
+      - ../data:/app/data
+    command:
+      - "deploy"
+      - "panda"
+      - "--ip"
+      - "${PANDA_IP:-172.16.0.2}"
+      - "--variant"
+      - "${SCIC_VARIANT:-full}"
+      - "--port"
+      - "${SCIC_PORT:-8000}"
+
+volumes:
+  warp-cache:
