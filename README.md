@@ -54,7 +54,6 @@ Full step-by-step hardware checklists, F/T sensor calibration, and safety watchd
 ## Repository Structure
 
 - [`safety_platform/`](safety_platform/) — Unified 1 kHz Python/C++ controller, Docker images (`sim`, `kinova`, `panda`), Newton simulation backend, ROS 2 & `libfranka` HALs, and React Three Fiber 3D dashboard.
-- `Adaptive_Fuzzy_KINOVA/`, `Adaptive_Fuzzy_KINOVA_AWORG/`, `ODE45_Ideal/`, `ODE45_Ideal_with_disturbances/`, `Process_Results/` — Original MATLAB/Simulink benchmark scripts.
 
 ## Citation
 
